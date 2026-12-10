@@ -33,11 +33,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.medreminder.ui.screens.AddReminderScreen
+import com.example.medreminder.ui.screens.MainScreen
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -51,7 +55,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MedReminderApp() {
     val context = LocalContext.current
-    val viewModel: ReminderViewModel = viewModel()
+    val viewModel: ReminderViewModel = hiltViewModel()
     val lifecycleOwner = LocalLifecycleOwner.current
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -114,10 +118,9 @@ fun MedReminderApp() {
 
     val reminderEntities by viewModel.allReminders.collectAsState(initial = emptyList())
     val reminders = remember(reminderEntities) {
-        reminderEntities.map { viewModel.toReminder(it) }
+        reminderEntities.map { it.toReminder() }
     }
     
-    // Используем State для отслеживания загрузки профиля
     val medicalProfile by viewModel.medicalProfile.collectAsState(initial = null)
     val wellBeingEntries by viewModel.allWellBeingEntries.collectAsState(initial = emptyList())
     val history by viewModel.todayHistory.collectAsState(initial = emptyList())
@@ -130,8 +133,8 @@ fun MedReminderApp() {
                         initialReminder = editingReminder,
                         onSave = { id, name, times, schedule, selectedDays, notificationType, soundName, iconType, doctorNote ->
                             val updatedReminder = Reminder(id, name, times, true, schedule, selectedDays, notificationType, soundName, doctorNote, iconType)
-                            if (id == 0) viewModel.addReminder(viewModel.toEntity(updatedReminder))
-                            else viewModel.updateReminder(viewModel.toEntity(updatedReminder))
+                            if (id == 0) viewModel.addReminder(updatedReminder.toEntity())
+                            else viewModel.updateReminder(updatedReminder.toEntity())
                             showAddScreen = false
                             editingReminder = null
                         },

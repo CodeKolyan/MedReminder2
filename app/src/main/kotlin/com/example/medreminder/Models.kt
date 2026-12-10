@@ -28,7 +28,7 @@ data class Reminder(
     val soundName: String? = null,
     val doctorNote: String = "",
     val iconType: String = "pill",
-    val createdAt: Long = System.currentTimeMillis() // Дата создания
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 data class WellBeingEntry(
@@ -38,14 +38,5 @@ data class WellBeingEntry(
     val note: String = ""
 )
 
-data class MedicalProfile(
-    val fullName: String = "",
-    val birthDate: String = "",
-    val bloodType: String = "",
-    val allergies: String = "",
-    val chronicDiseases: String = "",
-    val weight: String = "",
-    val height: String = "",
-    val gender: String = "",
-    val emergencyContact: String = ""
-)
+// Вспомогательный класс для UI статусов
+data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

@@ -6,12 +6,18 @@ import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class AlarmReceiver : BroadcastReceiver() {
+
+    @Inject
+    lateinit var repository: ReminderRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
@@ -31,20 +37,16 @@ class AlarmReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (action == Intent.ACTION_BOOT_COMPLETED || action == "android.intent.action.QUICKBOOT_POWERON") {
-                    val viewModel = ReminderViewModel(context.applicationContext as android.app.Application)
-                    val reminders = viewModel.allReminders.first()
-                    val scheduler = AlarmScheduler(context)
-                    reminders.forEach { entity -> scheduler.scheduleAllAlarmsForReminder(viewModel.toReminder(entity)) }
+                    val reminders = repository.allReminders.first()
+                    reminders.forEach { entity -> 
+                        repository.scheduleAllAlarmsForReminder(entity.toReminder()) 
+                    }
                 } else {
                     if (reminderId != -1) {
-                        // ПРОВЕРКА: Существует ли еще это напоминание в базе?
-                        val database = AppDatabase.getDatabase(context)
-                        val reminderEntity = database.reminderDao().getReminderById(reminderId)
+                        val reminderEntity = repository.getReminderById(reminderId)
                         
-                        // Если лекарство удалено (null) или выключено (!isActive), прекращаем работу
                         if (reminderEntity == null || !reminderEntity.isActive) {
                             Log.d("AlarmReceiver", "Reminder ID: $reminderId was deleted or deactivated. Ignoring alarm.")
-                            pendingResult.finish()
                             return@launch
                         }
 
